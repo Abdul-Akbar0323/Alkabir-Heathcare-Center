@@ -1,0 +1,60 @@
+{% extends 'base.html' %}{% from 'ui.html' import icon %}{% block content %}
+<div class="dsh">
+<div class="ov-actions">
+{% if can(current_user,'appointment',true) %}<a class="ov-btn solid" href="/records/appointment/new">{{ icon('appointment') }} Book appointment</a>{% endif %}
+{% if can(current_user,'lab_order',true) and can(current_user,'lab_report',true) %}<a class="ov-btn solid" href="/records/lab_order/new">{{ icon('lab') }} Create lab report</a>{% endif %}
+{% if can(current_user,'ultrasound_order',true) and can(current_user,'ultrasound_report',true) %}<a class="ov-btn" href="/records/ultrasound_order/new">{{ icon('ultrasound') }} Ultrasound report</a>{% endif %}
+{% if can(current_user,'patient',true) %}<a class="ov-btn" href="/records/patient/new">{{ icon('plus') }} Register patient</a>{% endif %}
+<span class="when">{{ icon('appointment') }} {{ d.date_text }} <b>|</b> {{ d.time_text }}</span>
+</div>
+<div class="ov-cards">{% for c in d.cards %}
+<section class="ov-card kpi"><span class="mark" aria-hidden="true"><svg viewBox="0 0 120 90">{% if c.icon=='lab' %}<path d="M34 6h24v7h-4v22l22 39q5 12-8 12H24Q11 86 16 74l22-39V13h-4z"/><path d="M82 34h18v6h-3v14l13 24q3 8-6 8H81l3-12-8-15 9-11V40h-3z"/>{% elif c.icon=='appointment' %}<path d="M24 12h12V4h9v8h34V4h9v8h8q10 0 10 10v10H14V22q0-10 10-10zM14 37h92v39q0 10-10 10H24q-10 0-10-10zm14 12v10h14V49zm25 0v10h14V49zm25 0v10h14V49zM28 67v10h14V67zm25 0v10h14V67z" fill-rule="evenodd"/>{% else %}<circle cx="47" cy="23" r="19"/><path d="M12 88V74q0-27 35-27t35 27v14z"/><circle cx="88" cy="35" r="13"/><path d="M84 88V72q0-13-8-20 36-12 40 24v12z"/>{% endif %}</svg></span>
+<div class="ov-title"><span class="ov-ring">{{ icon(c.icon) }}</span><h2>{{ c.title }}</h2>
+<details class="ov-pop"><summary aria-label="{{ c.title }} options">{{ icon('more') }}</summary><div><a href="/records/{{ c.entity }}">View records</a>{% if can(current_user,c.entity,true) %}<a href="/records/{{ c.entity }}/new">Add new</a>{% endif %}</div></details></div>
+<div class="ov-number"><strong>{{ c.total }}</strong>{% if c.change is not none %}<span class="ov-chip">{{ '↗' if c.change >= 0 else '↘' }} {{ c.change|abs }}% {{ c.note }}</span>{% endif %}</div>
+<p class="ov-parts">{% for name,value in c.parts %}<span>{{ name }} <b>{{ value }}</b></span>{% endfor %}</p>
+</section>{% endfor %}</div>
+<div class="dash-two">
+{% if d.analytics %}{% set a=d.analytics %}
+<section class="ov-card" id="analytics"><div class="ov-title">{{ icon('appointment') }}<h2>Appointment Analytics</h2>
+<div class="pills">{% for key,name in d.ranges.items() if key!='custom' %}<a {% if d.range==key %}class="on"{% endif %} href="{{ url_for('web.overview',range=key) }}#analytics">{{ name }}</a>{% endfor %}<details class="ov-pop"><summary {% if d.range=='custom' %}class="on"{% endif %}>Custom</summary><div><form class="ov-custom" action="/#analytics"><input type="hidden" name="range" value="custom"><label>From<input type="date" name="from" value="{{ a.first }}" required></label><label>To<input type="date" name="to" value="{{ a.last }}" required></label><button>Apply range</button></form></div></details></div></div>
+<p class="ov-legend"><span><i class="dot blue"></i>Completed <b>{{ a.days|sum(attribute='done') }}</b></span><span><i class="dot cyan"></i>Upcoming / open <b>{{ a.days|sum(attribute='open') }}</b></span><span><i class="dot coral"></i>Cancelled <b>{{ a.days|sum(attribute='cancelled') }}</b></span><span>Total <b>{{ a.total }}</b></span></p>
+<div class="ov-plot"><div class="ov-ticks">{% for t in a.ticks %}<span>{{ t }}</span>{% endfor %}</div><div class="ov-bars">{% for w in a.days %}<div class="ov-day" title="{{ w.label }}: {{ w.done }} completed, {{ w.open }} open, {{ w.cancelled }} cancelled"><div class="ov-stack pair">{% for k,c in [('done','k-done'),('open','k-second'),('cancelled','k-red')] %}<i class="{{ c }}" style="height:{{ w[k]*100/a.top }}%"></i>{% endfor %}</div><span>{{ w.label }}</span></div>{% endfor %}</div></div></section>{% endif %}
+{% if d.gender %}{% set g=d.gender %}
+<section class="ov-card"><div class="ov-title">{{ icon('patient') }}<h2>Gender Distribution</h2></div><div class="donut-wrap">
+<div class="donut" role="img" aria-label="{{ g.male }}% men, {{ g.female }}% women" style="--m:{{ g.male }};--f:{{ g.female }}"><div>Total Patients<strong>{{ g.total }}</strong></div></div>
+<p><span><i class="dot blue"></i>Men <b>{{ g.male }}%</b></span><span><i class="dot cyan"></i>Women <b>{{ g.female }}%</b></span>{% if g.other %}<span><i class="dot grey"></i>Other / not set <b>{{ g.other }}%</b></span>{% endif %}</p></div></section>{% endif %}
+</div>
+<div class="dash-three">
+{% if d.weekly %}{% set m=d.weekly %}<section class="ov-card"><div class="ov-title">{{ icon('pulse') }}<h2>Weekly Activity</h2><small>This week</small></div>
+<p class="ov-legend"><span><i class="dot blue"></i>Appointments</span><span><i class="dot cyan"></i>Visits</span></p>
+<div class="ov-plot short"><div class="ov-ticks">{% for t in m.ticks %}<span>{{ t }}</span>{% endfor %}</div><div class="ov-bars">{% for r in m.rows %}<div class="ov-day" title="{{ r.label }}: {{ r.a }} appointments, {{ r.b }} visits"><div class="ov-stack pair"><i class="k-done" style="height:{{ r.a*100/m.top }}%"></i><i class="k-second" style="height:{{ r.b*100/m.top }}%"></i></div><span>{{ r.label }}</span></div>{% endfor %}</div></div></section>{% endif %}
+{% if d.activity %}{% set m=d.activity %}
+<section class="ov-card">
+<div class="ov-title"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M7 15l4-5 3 3 5-6"/></svg><h2>Monthly Activity</h2></div>
+<p class="ov-legend"><span><i class="dot blue"></i>Appointments</span><span><i class="dot coral"></i>Visits</span></p>
+<div class="ov-plot short"><div class="ov-ticks">{% for t in m.ticks %}<span>{{ t }}</span>{% endfor %}</div><div class="ov-bars line" role="img" aria-label="Appointments and visits over six months">
+<div class="area"><svg class="lp" viewBox="0 0 {{ m.rows|length*100 }} 100" preserveAspectRatio="none">{% for k in ['a','b'] %}<polyline class="{{ k }}" points="{% for r in m.rows %}{{ 50+loop.index0*100 }},{{ 100-r[k]*100/m.top }} {% endfor %}"/>{% endfor %}</svg>
+{% for r in m.rows %}{% set x=(loop.index0+0.5)*100/(m.rows|length) %}{% for k,word in [('a','appointments'),('b','visits')] %}<i class="pt {{ k }}" style="left:{{ x }}%;top:{{ 100-r[k]*100/m.top }}%" title="{{ r.label }}: {{ r[k] }} {{ word }}"></i>{% endfor %}{% endfor %}</div>
+<div class="months">{% for r in m.rows %}<span>{{ r.label }}</span>{% endfor %}</div></div></div>
+</section>{% endif %}
+{% if d.diagnostics %}{% set m=d.diagnostics %}
+<section class="ov-card">
+<div class="ov-title"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8c5 0 11 8 16 8M4 16c5 0 11-8 16-8M4 5v6M20 13v6"/></svg><h2>Diagnostics</h2><small>Last 6 months</small></div>
+<p class="ov-legend"><span><i class="dot blue"></i>Lab orders</span><span><i class="dot cyan"></i>Ultrasound orders</span></p>
+<div class="ov-plot short"><div class="ov-ticks">{% for t in m.ticks %}<span>{{ t }}</span>{% endfor %}</div>
+<div class="ov-bars">{% for r in m.rows %}<div class="ov-day" title="{{ r.label }}: {{ r.a }} lab, {{ r.b }} ultrasound"><div class="ov-stack pair"><i class="k-done" style="height:{{ r.a*100/m.top }}%"></i><i class="k-second" style="height:{{ r.b*100/m.top }}%"></i></div><span>{{ r.label }}</span></div>{% endfor %}</div></div>
+</section>{% endif %}
+</div>
+{% if finance %}<section class="ov-card"><div class="ov-title">{{ icon('finance') }}<h2>Financial Summary</h2><small>All time</small></div>
+<div class="fin">{% for name,amount in finance.items() %}{% set paths={'collected': 'M4 7h15a1 1 0 0 1 1 1v11H5a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2h11v3M16 13h4', 'billed': 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7', 'outstanding': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v6M12 16v.5', 'salaries': 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-2a7 7 0 0 1 14 0v2M16 4a4 4 0 0 1 0 7M18 14a6 6 0 0 1 4 6', 'expenses': 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', 'outflow': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12h8M13 9l3 3-3 3'} %}<div data-k="{{ name }}"><span class="badge"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ paths.get(name, paths.billed) }}"/></svg></span><p><span>{{ label(name) }}</span><strong>PKR {{ amount|value }}</strong></p></div>{% endfor %}</div>
+<p class="ov-note">Billed amounts and cash collections are reported separately. Outflow comprises salary payments and paid expenses.</p></section>{% endif %}
+<div class="dash-three">
+{% if can(current_user,'medicine') %}
+<section class="ov-card pro"><div class="ov-title"><svg class="gl warn" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3zM12 10v5M12 18v.5"/></svg><h2>Low stock alerts</h2><a href="/records/medicine">View all →</a></div>{% for m,qty in low[:3] %}<div class="ov-line"><i class="bullet warn"></i><a href="/records/medicine/{{ m.id }}">{{ m.generic_name }}</a><span class="ov-chip {{ 'bad' if qty<=0 else 'warn' }}">{{ 'Out of stock' if qty<=0 else qty ~ ' units' }}</span></div>{% else %}<p class="ov-note">No medicines below reorder level.</p>{% endfor %}</section>
+<section class="ov-card pro"><div class="ov-title"><svg class="gl " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"/></svg><h2>Expiry monitoring</h2><a href="/records/medicine_batch">View all →</a></div>{% for b in expiring[:3] %}<div class="ov-line"><a href="/records/medicine_batch/{{ b.id }}">{{ display(b) }}</a><small>{{ b.expiry_date }}</small><small class="qty">{{ stock(b.id) }} units</small><span class="ov-chip {{ {'expired':'bad','soon':'warn'}.get(expired[b.id],'') }}">{{ {'expired':'Expired','soon':'Expiring soon'}.get(expired[b.id],'Upcoming') }}</span></div>{% else %}<p class="ov-note">No approaching expiries.</p>{% endfor %}</section>
+{% endif %}
+<section class="ov-card pro activity" id="latest"><div class="ov-title"><svg class="gl " viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><h2>Recent activity</h2></div>{% for e in events[:5] %}<div class="ov-line"><i class="bullet"></i><svg class="gl sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg><a href="/records/{{ e.entity }}/{{ e.record_id }}"><b>{{ label(e.entity) }}</b> {{ e.action|replace('_',' ') }} · #{{ e.record_id }}</a><small>{{ e.created_at|value }}</small></div>{% else %}<p class="ov-note">Activity will appear as you work.</p>{% endfor %}</section>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% from 'ui.html' import icon %}
+{% set current = entity if entity is defined else '' %}
+<nav class="rail" aria-label="Quick navigation">
+<a class="rail-logo" href="/" aria-label="Al Kabir overview"><img src="{{ url_for('static',filename='al-kabir-logo.png') }}" alt="Al Kabir Healthcare Center"><b>Al Kabir<small>Healthcare Center</small></b></a>
+<div class="rail-links">
+<a {% if home %}class="on" aria-current="page"{% endif %} href="/" title="Overview" aria-label="Overview">{{ icon('home') }}<span>Dashboard</span></a>
+{% for target,glyph,name,covers in [
+ ('patient','patient','Patients',['patient','visit']),
+ ('appointment','appointment','Appointments',['appointment']),
+ ('lab_order','lab','Laboratory',['lab_order','lab_report','lab_result','lab_test','lab_test_parameter','specimen']),
+ ('ultrasound_order','ultrasound','Ultrasound',['ultrasound_order','ultrasound_report','ultrasound_type']),
+ ('medicine','pharmacy','Pharmacy',['medicine','medicine_batch','pharmacy_sale','pharmacy_sale_item','stock_movement']),
+ ('bill','finance','Billing',['bill','payment','expense','salary_payment'])] %}
+{% if can(current_user,target) %}<a {% if current in covers %}class="on" aria-current="page"{% endif %} href="/records/{{ target }}" title="{{ name }}" aria-label="{{ name }}">{{ icon(glyph) }}<span>{{ name }}</span></a>{% endif %}{% endfor %}
+<button type="button" id="menu" title="All sections" aria-label="All sections" aria-expanded="false">{{ icon('menu') }}<span>All sections</span></button>
+</div></nav>

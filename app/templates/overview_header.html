@@ -1,0 +1,14 @@
+{% from 'ui.html' import icon %}
+<header class="ov-head">
+{% if home %}<div class="ov-hello"><h1>Clinical Dashboard</h1>
+<p>Welcome, {{ current_user.username|title }}. {% if d.today_count is none %}Here is today’s summary.{% elif d.today_count == 0 %}No patient appointments are scheduled for today.{% else %}Patient appointments scheduled for today: {{ d.today_count }}.{% endif %}</p></div>
+{% else %}<div class="ov-hello"><div class="breadcrumb">Workspace <span>/</span> <b>{{ 'Laboratory' if entity is defined and entity=='lab_order' and request.path.endswith('/new') else 'Ultrasound' if entity is defined and entity=='ultrasound_order' and request.path.endswith('/new') else label(entity) if entity is defined else 'Search' if request.endpoint=='web.search' else 'Al Kabir' }}</b></div></div>
+{% endif %}
+<form class="ov-search" action="/search" role="search"><label class="sr" for="global">Search records</label>{{ icon('search') }}<input id="global" name="q" placeholder="Search..."></form>
+<div class="ov-tools">
+<button type="button" id="dark-toggle" aria-label="Dark mode" aria-pressed="false" title="Dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg></button>
+<button type="button" id="command-open" title="Quick navigation (Ctrl K)" aria-label="Quick navigation">{{ icon('menu') }}</button>
+<details class="ov-pop"><summary aria-label="Account"><span class="ov-avatar">{{ current_user.username[:2]|upper }}</span></summary>
+<div><strong>{{ current_user.username|title }}</strong><small>{{ current_user.roles[0].name if current_user.roles else 'Staff' }}</small>
+<form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Sign out</button></form></div></details>
+</div></header>

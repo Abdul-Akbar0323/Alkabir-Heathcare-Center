@@ -187,3 +187,5 @@ Point a separate app configuration to alkabir_restore, restore its private_uploa
 ## Moving an existing install to the new database name
 
 Stop the app, back up the database, copy your old `.env` and `instance` folder into this folder, then run `python scripts/rename_database.py` with the virtual environment active. It asks for the MySQL admin (root) password.
+#   A l k a b i r - H e a t h c a r e - C e n t e r  
+ 

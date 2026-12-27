@@ -2,7 +2,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#091b24"><meta name="csrf-token" content="{{ csrf_token() }}">{% set home = request.endpoint=='web.overview' and d is defined %}<title>{% block title %}Al Kabir Healthcare Center{% endblock %}</title><link rel="icon" href="{{ url_for('static',filename='al-kabir-logo.png') }}"><link rel="stylesheet" href="{{ url_for('static',filename='alkabir.css') }}"><script src="{{ url_for('static',filename='alkabir.js') }}" defer></script><script src="{{ url_for('static',filename='diagnostics.js') }}" defer></script><script src="{{ url_for('static',filename='compose.js') }}" defer></script><link rel="stylesheet" href="{{ url_for('static',filename='overview.css') }}"></head>
 <body class="ov light" data-entity="{{ entity if entity is defined else '' }}" data-user="{{ current_user.id if current_user.is_authenticated else '' }}"><script src="{{ url_for('static',filename='theme.js') }}"></script>
-<a class="skip" href="#main">Skip to content</a><div class="ambient" aria-hidden="true"><div></div><div></div></div><div class="navigation-progress" aria-hidden="true"></div>
+<div class="ambient" aria-hidden="true"><div></div><div></div></div><div class="navigation-progress" aria-hidden="true"></div>
 {% if current_user.is_authenticated %}
 {% set navicons=['patient','appointment','doctor','pharmacy','lab','ultrasound','finance','staff','finance','settings'] %}
 <aside class="sidebar" aria-label="Main navigation">

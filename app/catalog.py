@@ -1,6 +1,16 @@
 """UI registry: department navigation and explicit editable field allowlists."""
 from .models import *
-ROLES=['Administrator','Receptionist','Doctor','Pharmacist','Lab Technician','Diagnostic Verifier','Ultrasound Operator','Accountant']
+ROLES = [
+    'Administrator',
+    'Receptionist',
+    'Doctor',
+    'Pharmacist',
+    'Lab Technician',
+    'Diagnostic Verifier',
+    'Ultrasound Operator',
+    'Accountant',
+    'Demo Viewer'
+]
 GROUPS={
 'Patients':['patient'], 'Appointments and Visits':['appointment','visit'], 'Doctors':['doctor'],
 'Pharmacy':['medicine','medicine_batch','stock_movement','pharmacy_sale'],
@@ -42,9 +52,41 @@ FIELDS={
 }
 EDITABLE={'patient','doctor','medicine','lab_test','lab_test_parameter','ultrasound_type','employee','user_account','visit','lab_report','ultrasound_report','lab_result','ultrasound_order'}
 
-def can(user,entity,write=False):
-    names={r.name for r in user.roles}
-    return 'Administrator' in names or bool(names & set((WRITE if write else ACCESS).get(entity,[])))
+DEMO_READ_ENTITIES = {
+    'patient',
+    'doctor',
+    'appointment',
+    'visit',
+    'medicine',
+    'medicine_batch',
+    'stock_movement',
+    'pharmacy_sale',
+    'pharmacy_sale_item',
+    'lab_test',
+    'lab_test_parameter',
+    'lab_order',
+    'specimen',
+    'lab_report',
+    'lab_result',
+    'ultrasound_type',
+    'ultrasound_order',
+    'ultrasound_report',
+    'bill',
+    'payment',
+}
+
+
+def can(user, entity, write=False):
+    names = {r.name for r in user.roles}
+
+    # Demo Viewer always has read-only permissions.
+    if 'Demo Viewer' in names:
+        return not write and entity in DEMO_READ_ENTITIES
+
+    return (
+        'Administrator' in names
+        or bool(names & set((WRITE if write else ACCESS).get(entity, [])))
+    )
 def label(name): return 'Record number' if name=='id' else name.replace('_id','').replace('_',' ').title()
 def display(obj):
     for f in ['full_name','test_name','scan_name','generic_name','parameter_name','username','bill_number','order_number','report_number','batch_number','receipt_number','barcode']:

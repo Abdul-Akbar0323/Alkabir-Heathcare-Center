@@ -3,7 +3,7 @@ from pathlib import Path
 from datetime import datetime,timedelta,date
 from zoneinfo import ZoneInfo
 from uuid import uuid4
-from flask import Blueprint,render_template,request,redirect,url_for,flash,abort,current_app,send_file,jsonify
+from flask import Blueprint,render_template,request,redirect,url_for,flash,abort,current_app,send_file,jsonify,g
 from flask_login import login_user,logout_user,login_required,current_user
 from werkzeug.security import check_password_hash,generate_password_hash
 from sqlalchemy import select,func,or_,String,Text,DateTime,Date,Boolean
@@ -12,13 +12,15 @@ from .models import *
 from .catalog import *
 from . import services as s
 from . import dashboard
+from . import preload
 from .validation import parse
 web=Blueprint('web',__name__)
 def allow(entity,write=False):
     if not can(current_user,entity,write): abort(403)
 def bill_state(bill):
     if bill.status=='void': return 'void'
-    collected=s.paid(bill.id)
+    totals=g.get('paid_totals',{})
+    collected=totals[bill.id] if bill.id in totals else s.paid(bill.id)
     return 'paid' if collected==bill.final_amount else 'partial' if collected>0 else 'unpaid'
 def get_model(entity):
     if entity not in MODELS: abort(404)
@@ -28,7 +30,7 @@ def row(entity,id):
     if not obj: abort(404)
     return obj
 @web.app_context_processor
-def common(): return dict(groups=GROUPS,can=can,label=label,display=display,fields=FIELDS,editable=EDITABLE,models=MODELS,paid=s.paid,stock=s.stock,roles=ROLES,db=db,field_value=field_value,bill_state=bill_state)
+def common(): return dict(groups=GROUPS,can=can,label=label,display=display,fields=FIELDS,editable=EDITABLE,models=MODELS,paid=s.paid,stock=s.stock,grouped=preload.grouped,warm=preload.warm_entity,roles=ROLES,db=db,field_value=field_value,bill_state=bill_state)
 @web.app_template_filter('value')
 def value(v):
     if v is None: return '—'
@@ -67,15 +69,17 @@ def overview():
             finance.update(salaries=salaries,expenses=expenses,outflow=salaries+expenses)
     low=[]; expiring=[]; expired={}
     if can(current_user,'medicine'):
+        usable=dict(db.session.execute(select(MedicineBatch.medicine_id,func.sum(StockMovement.quantity_change)).join(StockMovement,StockMovement.batch_id==MedicineBatch.id).where(MedicineBatch.expiry_date>=today).group_by(MedicineBatch.medicine_id)).all())
         for m in db.session.scalars(select(Medicine).where(Medicine.active==True)):
-            qty=db.session.scalar(select(func.coalesce(func.sum(StockMovement.quantity_change),0)).join(MedicineBatch,StockMovement.batch_id==MedicineBatch.id).where(MedicineBatch.medicine_id==m.id,MedicineBatch.expiry_date>=today))
+            qty=usable.get(m.id,0)
             if qty<=m.reorder_level: low.append((m,qty))
         expiring=list(db.session.scalars(select(MedicineBatch).where(MedicineBatch.expiry_date<=today+timedelta(days=90)).order_by(MedicineBatch.expiry_date)))
         expired={b.id:'expired' if b.expiry_date<today else 'soon' if b.expiry_date<=today+timedelta(days=30) else 'upcoming' for b in expiring}
     low.sort(key=lambda row: row[1])
+    totals=preload.stock_totals([b.id for b in expiring[:3]])
     events=list(db.session.scalars(select(AuditEvent).order_by(AuditEvent.id.desc()).limit(30)))
     events=[e for e in events if can(current_user,e.entity)][:8]
-    return render_template('overview.html',d=dashboard.build(current_user,request.args.get('range'),request.args.get('from'),request.args.get('to')),finance=finance,low=low,expiring=expiring,expired=expired,events=events)
+    return render_template('overview.html',d=dashboard.build(current_user,request.args.get('range'),request.args.get('from'),request.args.get('to')),finance=finance,low=low,expiring=expiring,expired=expired,events=events,stock=totals.get)
 @web.get('/records/<entity>')
 @login_required
 def listing(entity):
@@ -90,6 +94,8 @@ def listing(entity):
     columns=[c.name for c in model.__table__.columns if c.name not in ['password_hash','created_at','updated_at','created_by','updated_by']][:6]
     columns={'bill':['bill_number','issue_date','subtotal','final_amount','status'],'payment':['receipt_number','bill_id','payment_date','amount','method'],'appointment':['booking_number','patient_id','doctor_id','scheduled_start','status'],'lab_order':['order_number','visit_id','lab_test_id','priority','status'],'ultrasound_order':['order_number','visit_id','ultrasound_type_id','scheduled_time','status'],'salary_payment':['employee_id','salary_month','base_amount','allowances','deductions'],'pharmacy_sale':['receipt_number','patient_id','sale_date','status']}.get(entity,columns)
     if entity=='visit' and not any(r.name in ['Administrator','Doctor'] for r in current_user.roles): columns=['id','patient_id','doctor_id','visit_date','status']
+    preload.warm_refs(page.items,[c for c in columns if c!='status'])
+    if entity=='bill': g.paid_totals=preload.paid_totals([o.id for o in page.items])
     return render_template('list.html',entity=entity,page=page,columns=columns,q=q,status=status)
 @web.get('/search')
 @login_required
@@ -199,6 +205,7 @@ def detail(entity,id):
                 related.append((name,list(db.session.scalars(select(m).where(c==id).limit(50)))))
     columns=[c.name for c in obj.__table__.columns if c.name not in ['password_hash','request_key']]
     if entity=='visit' and not any(r.name in ['Administrator','Doctor'] for r in current_user.roles): columns=[x for x in columns if x not in ['symptoms','diagnosis','clinical_notes','temperature','blood_pressure','pulse','weight']]
+    preload.warm_refs([obj],columns)
     return render_template('detail.html',entity=entity,obj=obj,columns=columns,related=related)
 @web.post('/records/<entity>/<int:id>/action')
 @login_required
@@ -257,8 +264,10 @@ def sale():
             obj=s.post_sale(lines,int(request.form['patient_id']) if request.form.get('patient_id') else None,request.form['request_key'],current_user.id,notes=request.form.get('notes')); db.session.commit(); flash('Sale posted and bill issued.','success'); return redirect(url_for('web.detail',entity='pharmacy_sale',id=obj.id))
         except (s.RuleError,ValueError,IntegrityError) as e: db.session.rollback(); flash(str(e) if not isinstance(e,IntegrityError) else 'Duplicate or invalid sale.','error')
     batches=[]
-    for b in db.session.scalars(select(MedicineBatch).where(MedicineBatch.expiry_date>=localday()).order_by(MedicineBatch.expiry_date)):
-        m=db.session.get(Medicine,b.medicine_id); qty=s.stock(b.id)
+    current=list(db.session.scalars(select(MedicineBatch).where(MedicineBatch.expiry_date>=localday()).order_by(MedicineBatch.expiry_date)))
+    preload.warm(Medicine,[b.medicine_id for b in current]); totals=preload.stock_totals([b.id for b in current])
+    for b in current:
+        m=db.session.get(Medicine,b.medicine_id); qty=totals[b.id]
         if qty>0 and m.active: batches.append((b,m,qty))
     return render_template('sale.html',batches=batches,patients=list(db.session.scalars(select(Patient).limit(500))),request_key=request.form.get('request_key') or uuid4().hex)
 @web.get('/print/<entity>/<int:id>')

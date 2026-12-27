@@ -314,3 +314,20 @@ body.ov main.main{max-width:1500px}.ov .ov-head{max-width:1500px}
 .line .pt.b{border-color:#ff7a66}
 .line .months{position:absolute;left:0;right:0;bottom:0;height:18px;display:flex;font-size:10px;color:var(--muted)}
 .line .months span{flex:1;text-align:center}
+
+/* Sign-in: one joined card with a clinical cross-grid panel. */
+.ov .login-grid{box-sizing:border-box;width:min(1120px,calc(100% - 32px));margin:auto;gap:0;min-height:0;padding:0;border-radius:28px;overflow:hidden;background:var(--surface);box-shadow:0 30px 80px rgba(16,38,74,.18)}
+.ov .login-grid .login-story{position:relative;isolation:isolate;overflow:hidden;min-height:0;border-radius:0;padding:40px 48px;background:radial-gradient(circle at 100% 0,rgba(33,197,232,.55),transparent 46%),linear-gradient(155deg,#08235c,#0b4de8 75%,#0a86ff)}
+.ov .login-story::before{content:'';position:absolute;inset:0;z-index:-1;opacity:.09;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M19 14h6v5h5v6h-5v5h-6v-5h-5v-6h5z' fill='white'/%3E%3C/svg%3E")}
+.ov .login-story::after{content:'';position:absolute;right:-110px;bottom:-110px;z-index:-1;width:300px;height:300px;border-radius:50%;border:44px solid rgba(255,255,255,.08)}
+.ov .login-story h1{font-size:clamp(32px,4vw,52px);line-height:1.1;margin:14px 0}
+.ov .login-story h1 em{color:#7fe3f8;font-style:normal}
+.ov .login-story .eyebrow{margin-top:36px}
+.ov .login-story .login-lines{display:grid;gap:8px;margin-top:22px}
+.ov .login-story .login-lines span{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font-size:13px}
+.ov .login-grid .login-card{border:0;border-radius:0;box-shadow:none;background:var(--surface);padding:40px 56px}
+.ov .login-card .subtle-badge{align-self:flex-start;padding:6px 14px;border:0;border-radius:30px;background:var(--accent-soft);color:var(--accent);font-weight:700;letter-spacing:1.4px}
+.ov .login-card h2{font-size:34px;margin:18px 0 4px}
+.ov .login-card input{border-radius:14px}
+.ov .login-card .primary.full{border-radius:14px;background:linear-gradient(90deg,#0b4de8,#0a86ff)}
+@media(max-width:950px){.ov .login-grid{grid-template-columns:minmax(0,1fr);max-width:520px}.ov .login-grid .login-story{padding:28px}.ov .login-story .login-lines{display:none}.ov .login-grid .login-card{padding:28px}}

@@ -11,7 +11,7 @@
 <section class="ov-card kpi"><span class="mark" aria-hidden="true"><svg viewBox="0 0 120 90">{% if c.icon=='lab' %}<path d="M34 6h24v7h-4v22l22 39q5 12-8 12H24Q11 86 16 74l22-39V13h-4z"/><path d="M82 34h18v6h-3v14l13 24q3 8-6 8H81l3-12-8-15 9-11V40h-3z"/>{% elif c.icon=='appointment' %}<path d="M24 12h12V4h9v8h34V4h9v8h8q10 0 10 10v10H14V22q0-10 10-10zM14 37h92v39q0 10-10 10H24q-10 0-10-10zm14 12v10h14V49zm25 0v10h14V49zm25 0v10h14V49zM28 67v10h14V67zm25 0v10h14V67z" fill-rule="evenodd"/>{% else %}<circle cx="47" cy="23" r="19"/><path d="M12 88V74q0-27 35-27t35 27v14z"/><circle cx="88" cy="35" r="13"/><path d="M84 88V72q0-13-8-20 36-12 40 24v12z"/>{% endif %}</svg></span>
 <div class="ov-title"><span class="ov-ring">{{ icon(c.icon) }}</span><h2>{{ c.title }}</h2>
 <details class="ov-pop"><summary aria-label="{{ c.title }} options">{{ icon('more') }}</summary><div><a href="/records/{{ c.entity }}">View records</a>{% if can(current_user,c.entity,true) %}<a href="/records/{{ c.entity }}/new">Add new</a>{% endif %}</div></details></div>
-<div class="ov-number"><strong>{{ c.total }}</strong>{% if c.change is not none %}<span class="ov-chip">{{ '↗' if c.change >= 0 else '↘' }} {{ c.change|abs }}% {{ c.note }}</span>{% endif %}</div>
+<div class="ov-number"><strong>{{ c.total }}</strong></div>
 <p class="ov-parts">{% for name,value in c.parts %}<span>{{ name }} <b>{{ value }}</b></span>{% endfor %}</p>
 </section>{% endfor %}</div>
 <div class="dash-two">
